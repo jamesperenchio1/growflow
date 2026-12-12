@@ -76,6 +76,7 @@ export function buildProjectFromSpec(spec: DesignSpec, opts: BuildOptions = {}):
     const x0 = zi * zoneW
     const beds: Bed[] = []
     let reservoirId: string | undefined
+    const wantsTank = spec.devices.some((d) => (d.zone ?? spec.zones[0]?.key) === sz.key && d.inReservoir)
     if (method?.needsReservoir) {
       reservoirId = `res${zi + 1}`
       const count = sz.plants.reduce((s, p) => s + p.count, 0)
@@ -86,10 +87,20 @@ export function buildProjectFromSpec(spec: DesignSpec, opts: BuildOptions = {}):
         volumeL,
         initial: { ec: 1.2, ph: 6.0 },
       })
+    } else if (sz.reservoirL || wantsTank) {
+      // soil beds fed from a plain-water tank (balconies, no tap nearby)
+      reservoirId = `res${zi + 1}`
+      reservoirs.push({
+        id: reservoirId,
+        name: `${sz.name} water tank`,
+        volumeL: sz.reservoirL ?? 40,
+        initial: { ec: 0, ph: 7 },
+      })
     }
     const hydro = !!method && method.family !== 'soil'
     const medium = sz.mediumId ?? method?.defaultMedium
     let slotSeq = 0
+    let potIndex = 0
     let bedSeq = 0
     const bedId = () => `${zoneId}b${++bedSeq}`
     const slotId = () => `${zoneId}s${++slotSeq}`
@@ -107,10 +118,13 @@ export function buildProjectFromSpec(spec: DesignSpec, opts: BuildOptions = {}):
         const volumeL = Math.round(
           Math.min(60, Math.max(3, sp * sp * (plant.rootDepthCm / 100) * 1000 * 0.6)),
         )
-        const perRow = Math.max(1, Math.floor(zoneW / Math.max(sp, 0.25)))
+        // pots share one grid across plant groups (0.6 m pitch max)
+        const pitch = 0.6
+        const perRow = Math.max(1, Math.floor(zoneW / pitch))
         for (let i = 0; i < pl.count; i++) {
-          const c = i % perRow
-          const r = Math.floor(i / perRow)
+          const k = potIndex++
+          const c = k % perRow
+          const r = Math.floor(k / perRow)
           const size = Math.max(0.2, Math.min(sp, 0.6))
           beds.push({
             id: bedId(),

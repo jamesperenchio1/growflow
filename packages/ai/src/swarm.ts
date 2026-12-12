@@ -42,6 +42,8 @@ export interface DesignRunOptions {
   signal?: AbortSignal
   now?: Date
   simDays?: number
+  /** no model reasoning anywhere: much faster, somewhat less careful */
+  fast?: boolean
 }
 
 export interface Attempt {
@@ -99,6 +101,7 @@ export async function runDesign(goal: string, opts: DesignRunOptions): Promise<D
   try {
     const b = await structured(llm, Brief, [{ role: 'user', content: briefPrompt(goal) }], {
       tag: 'brief',
+      thinking: false,
       temperature: 0.2,
       maxTokens: 1500,
       signal: opts.signal,
@@ -166,6 +169,7 @@ export async function runDesign(goal: string, opts: DesignRunOptions): Promise<D
       try {
         const r = await structured(llm, DesignSpec, lane.convo, {
           tag: 'draft',
+          thinking: !opts.fast,
           temperature: 0.3 + 0.25 * lane.candidate,
           signal: opts.signal,
         })
@@ -208,6 +212,7 @@ export async function runDesign(goal: string, opts: DesignRunOptions): Promise<D
     try {
       const r = await structured(llm, DesignSpec, lane.convo, {
         tag: 'repair',
+        thinking: !opts.fast,
         temperature: 0.2,
         signal: opts.signal,
       })
@@ -247,7 +252,7 @@ export async function runDesign(goal: string, opts: DesignRunOptions): Promise<D
           { role: 'system', content: SYSTEM },
           { role: 'user', content: `GOAL: ${goal}\n\n${criticPrompt(summarize(best))}` },
         ],
-        { tag: 'review', temperature: 0.1, maxTokens: 2000, signal: opts.signal },
+        { tag: 'review', thinking: !opts.fast, temperature: 0.1, maxTokens: 2000, signal: opts.signal },
       )
       if (r.value.accept || !r.value.issues.length) break
       const lane = lanes.find((l) => l.candidate === best.candidate) as Lane
@@ -266,6 +271,7 @@ export async function runDesign(goal: string, opts: DesignRunOptions): Promise<D
       })
       const fixed = await structured(llm, DesignSpec, lane.convo, {
         tag: 'repair',
+        thinking: !opts.fast,
         temperature: 0.2,
         signal: opts.signal,
       })

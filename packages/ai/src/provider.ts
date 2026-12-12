@@ -16,6 +16,8 @@ export interface ChatRequest {
   maxTokens?: number
   /** ask for a JSON object back */
   json?: boolean
+  /** model reasoning before answering (DeepSeek thinking mode); default on */
+  thinking?: boolean
   /** label for usage accounting (stage name) */
   tag?: string
   signal?: AbortSignal
@@ -136,6 +138,7 @@ export class OpenCodeProvider implements ChatProvider {
       max_tokens: req.maxTokens ?? 8000,
       stream: false,
     }
+    if (req.thinking === false) body.thinking = { type: 'disabled' }
     if (req.json && this.jsonModeOk) body.response_format = { type: 'json_object' }
     try {
       const res = await this.doFetch(this.url, {

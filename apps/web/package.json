@@ -13,10 +13,16 @@
     "@fontsource-variable/instrument-sans": "^5.3.1",
     "@fontsource-variable/jetbrains-mono": "^5.3.1",
     "@phosphor-icons/react": "^2.1.10",
+    "@rootwire/ai": "workspace:*",
+    "@rootwire/catalog": "workspace:*",
+    "@rootwire/codegen": "workspace:*",
+    "@rootwire/ir": "workspace:*",
+    "@rootwire/sim": "workspace:*",
     "@rootwire/ui": "workspace:*",
     "next": "^16.5.1",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",

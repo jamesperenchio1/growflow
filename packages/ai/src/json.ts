@@ -40,6 +40,8 @@ export interface StructuredOptions {
   repairs?: number
   maxTokens?: number
   signal?: AbortSignal
+  /** reasoning on the first attempt; fix-up rounds never think */
+  thinking?: boolean
 }
 
 /**
@@ -60,6 +62,7 @@ export async function structured<T extends z.ZodType>(
       messages: convo,
       json: true,
       temperature: i === 0 ? opts.temperature : 0.2,
+      thinking: i === 0 ? opts.thinking : false,
       tag: opts.tag,
       maxTokens: opts.maxTokens,
       signal: opts.signal,

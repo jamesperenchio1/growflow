@@ -1,4 +1,4 @@
-import { cycleDays } from '@rootwire/catalog'
+import { cycleDays, getMethod } from '@rootwire/catalog'
 import type { Project } from '@rootwire/ir'
 import { createSimulation, type SimOptions } from './simulation'
 
@@ -32,6 +32,8 @@ export interface SeasonReport {
   /** fraction of time each reservoir parameter spent outside the plants' range */
   outOfRange: Record<string, number>
   failsafeTrips: Record<string, number>
+  /** how many times each actuator signal switched on */
+  actuatorStarts: Record<string, number>
   advice: Advice[]
   /** downsampled history for charts (hourly) */
   history: { t: number; v: Record<string, number> }[]
@@ -56,6 +58,14 @@ export function seasonReport(p: Project, days?: number, opts: SimOptions = {}): 
       const users = sim.world.plants.filter((ps) => sim.world.zones.get(ps.zoneId)?.zone.reservoirId === r.id)
       const pl = users[0]?.plant
       if (!pl) continue
+      // a watering tank for soil beds holds plain water: only its level matters
+      const soil = users.every(
+        (ps) => getMethod(sim.world.zones.get(ps.zoneId)?.zone.methodId ?? '')?.family === 'soil',
+      )
+      if (soil) {
+        if (r.volumeL < r.capacityL * 0.2) oor.set(`${r.id}.level`, (oor.get(`${r.id}.level`) ?? 0) + 1)
+        continue
+      }
       if (r.ph < pl.ph[0] - 0.2 || r.ph > pl.ph[1] + 0.2)
         oor.set(`${r.id}.ph`, (oor.get(`${r.id}.ph`) ?? 0) + 1)
       if (r.ec < pl.ec[0] - 0.2 || r.ec > pl.ec[1] + 0.3)
@@ -126,6 +136,23 @@ export function seasonReport(p: Project, days?: number, opts: SimOptions = {}): 
       message: `${stressed.length} plant(s) were badly stressed${worst ? ` (mostly ${worst})` : ''}.`,
     })
   }
+  const actuatorStarts: Record<string, number> = {}
+  for (const e of sim.events)
+    if (e.kind === 'actuator' && e.on) actuatorStarts[e.signal] = (actuatorStarts[e.signal] ?? 0) + 1
+  for (const r of p.program.rules) {
+    if (!r.enabled) continue
+    const k = `${r.actuator.partId}.${r.actuator.channel}`
+    if (actuatorStarts[k]) continue
+    const conds = [
+      'sensor' in r ? `${r.sensor.partId}.${r.sensor.channel}` : '',
+      ...r.guards.map((g) => `guard ${g.signal.partId}.${g.signal.channel} ${g.op} ${g.value}`),
+    ].filter(Boolean)
+    advice.push({
+      severity: 'warning',
+      code: 'never-ran',
+      message: `Rule "${r.name || r.id}" never switched ${r.actuator.partId} on in ${total} days${conds.length ? `; check ${conds.join(', ')}` : ''}.`,
+    })
+  }
   for (const [id, n] of Object.entries(sim.controller.trips))
     if (n > 0)
       advice.push({
@@ -146,6 +173,7 @@ export function seasonReport(p: Project, days?: number, opts: SimOptions = {}): 
     doseMl: sim.world.totals.doseMl,
     outOfRange,
     failsafeTrips: { ...sim.controller.trips },
+    actuatorStarts,
     advice,
     history: sim.history,
   }

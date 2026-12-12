@@ -93,6 +93,8 @@ Rules of thumb:
 - Use only ids from the catalog. Never invent parts, plants or methods.
 - Every rule targets an actuator device key (pump, valve, light, fan, heater, dosing pump). Sensor references use {device, channel} with a channel that device actually reads.
 - Indoor plants need a grow light sized for their DLI. Hydroponics need a reservoir pump or air pump per the method, and EC + pH control (dosing pumps with solution nutrient / ph-down) for long runs.
+- Soil zones are watered from mains pressure by a valve, or from a water tank: set the zone's reservoirL and mark the tank pump and float switch inReservoir. A pump or valve in a soil zone waters every bed in that zone unless you give it near: <plantId>.
+- Use near: <plantId> on soil moisture probes when a zone holds several plant types.
 - Keep it as simple as the goal allows; more parts means more cost and failure points.
 - Count boards' analog pins: ESP32 boards have only a few analog pins usable with Wi-Fi; prefer I2C sensors when many readings are needed.
 - Output a single JSON object and nothing else.`

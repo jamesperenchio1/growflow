@@ -16,9 +16,16 @@ const runOne = async (p: (typeof PROMPTS)[number]) => {
   const t0 = Date.now()
   const r = await runDesign(p.goal, {
     provider,
+    fast: process.env.RW_FAST === '1',
     onEvent: (e) =>
       console.log(
-        `  [${p.id}] ${e.stage}${e.candidate !== undefined ? `#${e.candidate}` : ''}${e.round ? ` r${e.round}` : ''}: ${e.message}${e.score !== undefined ? ` (score ${e.score})` : ''} $${e.costUsd.toFixed(4)}`,
+        (e.critiques?.length && !e.passed
+          ? e.critiques
+              .slice(0, 6)
+              .map((c) => `      · ${c}\n`)
+              .join('')
+          : '') +
+          `  [${p.id}] ${e.stage}${e.candidate !== undefined ? `#${e.candidate}` : ''}${e.round ? ` r${e.round}` : ''}: ${e.message}${e.score !== undefined ? ` (score ${e.score})` : ''} $${e.costUsd.toFixed(4)}`,
       ),
   })
   const row = {

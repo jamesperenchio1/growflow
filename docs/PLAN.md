@@ -50,21 +50,20 @@ The old GrowFlow garden planner was deleted in P0 (PR jamesperenchio1/growflow#1
 
 ---
 
-## AI models (actual IDs, via OpenCode Console)
-Gateway: OpenAI-compatible `https://opencode.ai/inference/openai/v1/chat/completions`, `Authorization: Bearer $OPENCODE_API_KEY`. Gemini goes through the Google-native path `https://opencode.ai/inference/google/v1beta/models/<id>`.
-| Role | Model ID | Price per 1M in/out | Why |
-|---|---|---|---|
-| Swarm planner, safety critic, final reviewer | `deepseek-v4-pro` | $1.74 / $3.48 | Strongest DeepSeek; thinking mode; tool calls + JSON output |
-| Swarm workers (parts, circuit, rules, firmware, copy) | `deepseek-v4.1-flash` | $0.12 / $0.48 (promo) | Cheap, fast, 1M context |
-| Photo ID primary | `qwen3.8-omni-flash` | $0.113 / $0.382 | Only gateway chat model documented to accept images; very cheap |
-| Photo second opinion (fires only on low confidence or disagreement) | `gemini-3.8-flash` | $0.75 / $3.75 (rises to $1.50 / $7.50 on 2027-01-01) | Strong vision; image support via the gateway is checked in a P11 spike |
-| Specialist plant-ID ensemble member (optional) | Pl@ntNet API | €1000/yr commercial | Botanical-grade species ID; added if the P11 benchmark shows a gain |
+## AI model: DeepSeek V4.1 Flash for everything (decided with the user)
+Endpoint: OpenCode Go, OpenAI-compatible `https://opencode.ai/inference/go/openai/v1/chat/completions`, `Authorization: Bearer $OPENCODE_API_KEY`, plus a required `x-opencode-session` header (the provider sets one per run). JSON mode works.
+
+| Role | Model ID | Price per 1M in/out |
+|---|---|---|
+| Brief, drafts, repairs, reviewer, photo ID | `deepseek-v4.1-flash` | $0.12 / $0.48 (promo) |
+
+**Why one cheap model works:** the model never draws circuits. It writes a small DesignSpec (board, zones, plants, devices, rules). Deterministic code does the rest: `autowire` (pins, drivers, PSUs, fuses, RCDs, diodes, pull-ups), `autoSafety` (max-run, over-temp, sensor-fault, watchdog), then the judge (ERC + program checks + season simulation + firmware export). The harness runs parallel drafts, repairs the best with the judge's exact findings, then does a fresh-eyes review. It hands back a design only when the judge passes; otherwise it reports what is still wrong. Live runs cost about $0.02–0.05 per design.
 
 Rules:
-- Never use `*-free` gateway models: their terms limit them to the OpenCode client, and some are trial-only.
-- Provider layer (`packages/ai/providers`) keeps every model ID in config, so switching models is a config change. DeepSeek direct (`deepseek-flash` / `deepseek-v4-pro` at api.deepseek.com, cheaper off-peak) can be routed in later.
-- Cost controls: per-plan daily AI credits, per-run token ceilings, and a cache of identical requests.
-- **Re-verify prices at P10 and P11 start.** Gateway prices include promos that end.
+- Never use `*-free` gateway models.
+- **Plan gray area:** the Go plan is described as being for coding agents. Before launch, move production traffic to a metered OpenCode Console key or DeepSeek direct (`api.deepseek.com`); only the URL and key change.
+- Model ID, URL and prices live in config (`packages/ai/src/provider.ts`, env overrides). Recheck promo prices each milestone.
+- Cost controls: per-run spend ceiling (`maxUsd`, default $0.25), per-plan daily credits (P15).
 
 ---
 
@@ -233,7 +232,7 @@ Prices are set at launch. Credits are enforced server-side in Postgres.
 - Done: a paired ESP32 streams live data; Wi-Fi loss leaves the local rules running.
 
 **P10. AI swarm + harness** (P1–P4, P8a)
-- Agents: Intent → Planner (`deepseek-v4-pro`) → Board/Parts → Circuit → Program → Firmware (`deepseek-v4.1-flash`) → Sim-tester (deterministic) → Safety critic (`deepseek-v4-pro`) → Packager.
+- Harness (all `deepseek-v4.1-flash`): Brief → N parallel DesignSpec drafts → deterministic build (autowire + autoSafety) → judge (validators, season sim, firmware export) → repair the best with exact findings → reviewer → done.
 - Loops until validators pass or the budget runs out, then reports honestly what failed.
 - Streaming step UI (visual cards, not walls of text); everything stays editable afterwards.
 - Eval suite: 50 prompts from home to industrial scale.
@@ -244,7 +243,7 @@ Prices are set at launch. Credits are enforced server-side in Postgres.
 - Same scene graph in R3F: beds, racks, growth-stage plant models, light cones, plumbing and wire routes, time scrubber; 2D/3D toggle keeps state.
 
 **P11. Vision + plant log** (P9, P10)
-- Provider layer; spike to confirm image input for `gemini-3.8-flash` (and `deepseek-v4.1-flash`) via the gateway.
+- Provider layer; confirm image input for `deepseek-v4.1-flash` on the Go endpoint; Pl@ntNet as an optional second opinion.
 - Benchmark on PlantNet-300K, PlantVillage and our own photos to choose the routing.
 - Pipeline: 1–N photos → species → catalog match (GBIF) → stage, health, deficiency, pest/disease → consensus + confidence → confirm/correct → journal entry.
 - Strip EXIF GPS from photos unless the user opts in.
