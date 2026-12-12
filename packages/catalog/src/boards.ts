@@ -32,7 +32,11 @@ const io = (
 /** Merge duplicate physical pins (e.g. several GND) into one logical pin. */
 function dedupe(pins: P[]): P[] {
   const seen = new Set<string>()
-  return pins.filter((p) => (seen.has(p.name) ? false : (seen.add(p.name), true)))
+  return pins.filter((p) => {
+    if (seen.has(p.name)) return false
+    seen.add(p.name)
+    return true
+  })
 }
 
 // ---------- ESP32-DevKitC-32E (38-pin, ESP32-WROOM-32E) ----------

@@ -388,7 +388,7 @@ const submersible: PartInput = {
     { name: '+', role: 'load+' },
     { name: '-', role: 'load-' },
   ],
-  load: { volts: 12, amps: 0.6, inductive: false },
+  load: { volts: 12, amps: 0.6, inductive: true },
   physics: { flowLpm: 8, headM: 3 },
   quirks: ['Brushless DC: no flyback needed (driver is internal); never run dry.'],
   art: { style: 'pump', w: 40, h: 40, color: '#263238', label: 'PUMP' },
