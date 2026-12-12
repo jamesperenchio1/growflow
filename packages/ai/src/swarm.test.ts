@@ -71,4 +71,17 @@ describe('runDesign', () => {
     expect(r.ok).toBe(false)
     expect(r.usage.costUsd).toBeLessThan(0.002)
   })
+  test('a spent time budget skips repairs and returns the best draft honestly', async () => {
+    let repairs = 0
+    const mock = new MockProvider((req) => {
+      if (req.tag === 'brief') return '{}'
+      if (req.tag === 'repair') repairs++
+      return JSON.stringify(broken)
+    })
+    const r = await runDesign('basil', { provider: mock, candidates: 1, now, timeBudgetMs: 0 })
+    expect(repairs).toBe(0)
+    expect(r.ok).toBe(false)
+    expect(r.best).toBeDefined()
+    expect(r.reason).toMatch(/time limit/)
+  })
 })

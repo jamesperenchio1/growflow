@@ -3,8 +3,8 @@ import { z } from 'zod'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
-/** a full design with reasoning takes a few minutes */
-export const maxDuration = 800
+/** Vercel Hobby caps functions at 300 s; the harness stops starting new work well before that */
+export const maxDuration = 300
 
 const Body = z.object({
   goal: z.string().trim().min(3).max(2000),
@@ -36,6 +36,8 @@ export async function POST(req: Request) {
         const r = await runDesign(goal, {
           provider: new OpenCodeProvider(),
           fast,
+          // leave room for one in-flight model call (longer when reasoning is on)
+          timeBudgetMs: (maxDuration - (fast ? 60 : 130)) * 1000,
           signal: req.signal,
           onEvent: (e: StageEvent) => send('stage', e),
         })

@@ -44,6 +44,8 @@ export interface DesignRunOptions {
   simDays?: number
   /** no model reasoning anywhere: much faster, somewhat less careful */
   fast?: boolean
+  /** wall-clock budget in ms: no new repair round or review starts after it; the best result so far is returned */
+  timeBudgetMs?: number
 }
 
 export interface Attempt {
@@ -86,6 +88,8 @@ export async function runDesign(goal: string, opts: DesignRunOptions): Promise<D
   const llm = new Metered(opts.provider, undefined, opts.maxUsd ?? 0.25)
   const nCand = Math.max(1, Math.min(ANGLES.length, opts.candidates ?? 3))
   const maxRounds = opts.maxRounds ?? 4
+  const deadline = Date.now() + (opts.timeBudgetMs ?? Number.POSITIVE_INFINITY)
+  const outOfTime = () => Date.now() > deadline
   const attempts: Attempt[] = []
   const emit = (e: Omit<StageEvent, 'costUsd'>) => opts.onEvent?.({ ...e, costUsd: llm.usage.costUsd })
   const result = (r: Omit<DesignRunResult, 'usage' | 'byStage' | 'attempts'>): DesignRunResult => ({
@@ -199,6 +203,10 @@ export async function runDesign(goal: string, opts: DesignRunOptions): Promise<D
     const ranked = live()
     const top = ranked[0] as Lane
     if (top.best?.evaluation.passed) break
+    if (outOfTime()) {
+      emit({ stage: 'repair', message: 'Out of time; keeping the best design so far' })
+      break
+    }
     // if the leader has stalled twice, give the runner-up a turn
     const lane = top.stale >= 2 && ranked[1] ? (ranked[1] as Lane) : top
     round++
@@ -235,14 +243,14 @@ export async function runDesign(goal: string, opts: DesignRunOptions): Promise<D
     })
     return result({
       ok: false,
-      reason: `Still failing after ${round} repair rounds: ${best.evaluation.critiques.slice(0, 5).join(' | ')}`,
+      reason: `Still failing after ${round} repair rounds${outOfTime() ? ' (time limit)' : ''}: ${best.evaluation.critiques.slice(0, 5).join(' | ')}`,
       best,
       brief,
     })
   }
 
   // ---- 4. review: a fresh-eyes critic, then one more repair if it finds real issues ----
-  for (let i = 0; i < (opts.reviews ?? 1); i++) {
+  for (let i = 0; i < (opts.reviews ?? 1) && !outOfTime(); i++) {
     emit({ stage: 'review', message: 'Reviewing like a grower and an electrician' })
     try {
       const r = await structured(
