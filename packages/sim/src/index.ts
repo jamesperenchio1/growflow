@@ -4,6 +4,7 @@ import { buildNetlist } from './netlist'
 import { checkProgram } from './program'
 import { resolveSignals } from './signals'
 
+export * from './autowire'
 export * from './controller'
 export * from './erc'
 export * from './netlist'
