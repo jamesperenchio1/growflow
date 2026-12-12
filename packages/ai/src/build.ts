@@ -1,4 +1,4 @@
-import { getMethod, getPart, getPlant, type Method } from '@rootwire/catalog'
+import { bedKindFor, getMethod, getPart, getPlant, type Method } from '@rootwire/catalog'
 import type { Bed, BedKind, PartInstance, Project, Rule, Signal, Zone } from '@rootwire/ir'
 import { autoSafety, autowire } from '@rootwire/sim'
 import type { DesignSpec, SpecRule } from './spec'
@@ -10,28 +10,6 @@ export interface BuildResult {
   notes: string[]
   /** spec mistakes the model must fix */
   problems: string[]
-}
-
-const HYDRO_BED: Record<string, BedKind> = {
-  dwc: 'dwc-bucket',
-  rdwc: 'dwc-bucket',
-  kratky: 'tray',
-  wick: 'tray',
-  nft: 'nft-channel',
-  'ebb-flow': 'media-bed',
-  drip: 'grow-bag',
-  'dutch-bucket': 'dutch-bucket',
-  'deep-flow-raft': 'raft',
-  'vertical-tower': 'tower',
-  'vertical-rack': 'rack-tier',
-  fodder: 'rack-tier',
-  'aeroponics-lpa': 'tray',
-  'aeroponics-hpa': 'tray',
-  fogponics: 'tray',
-  'aquaponics-media': 'media-bed',
-  'aquaponics-nft': 'nft-channel',
-  'aquaponics-raft': 'raft',
-  'greenhouse-bench': 'tray',
 }
 
 const RESERVOIR_CHANNELS = new Set(['ph', 'ec', 'level', 'distance'])
@@ -155,7 +133,7 @@ export function buildProjectFromSpec(spec: DesignSpec, opts: BuildOptions = {}):
           `${pl.count} ${plant.common} at ${plant.spacingCm} cm spacing do not fit; the bed is extended.`,
         )
       const kind: BedKind = hydro
-        ? (HYDRO_BED[sz.methodId] ?? 'tray')
+        ? (bedKindFor(sz.methodId) as BedKind)
         : spec.site.kind === 'field'
           ? 'row'
           : 'raised-bed'

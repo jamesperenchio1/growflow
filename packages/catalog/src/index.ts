@@ -64,3 +64,33 @@ export const catalogStats = () => ({
   media: growingMedia.length,
   estimatedPlants: plants.filter((p) => p.estimate).length,
 })
+
+const HYDRO_BED: Record<string, string> = {
+  dwc: 'dwc-bucket',
+  rdwc: 'dwc-bucket',
+  kratky: 'tray',
+  wick: 'tray',
+  nft: 'nft-channel',
+  'ebb-flow': 'media-bed',
+  drip: 'grow-bag',
+  'dutch-bucket': 'dutch-bucket',
+  'deep-flow-raft': 'raft',
+  'vertical-tower': 'tower',
+  'vertical-rack': 'rack-tier',
+  fodder: 'rack-tier',
+  'aeroponics-lpa': 'tray',
+  'aeroponics-hpa': 'tray',
+  fogponics: 'tray',
+  'aquaponics-media': 'media-bed',
+  'aquaponics-nft': 'nft-channel',
+  'aquaponics-raft': 'raft',
+  'greenhouse-bench': 'tray',
+}
+
+/** The bed or container a growing method normally uses (matches the IR BedKind enum). */
+export function bedKindFor(methodId: string, field = false): string {
+  if (HYDRO_BED[methodId]) return HYDRO_BED[methodId]
+  if (methodId === 'soil-container') return 'pot'
+  if (methodId === 'in-ground' || methodId === 'no-dig' || field) return 'row'
+  return 'raised-bed'
+}
