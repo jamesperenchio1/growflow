@@ -1,8 +1,9 @@
 'use client'
 import { getPlant } from '@rootwire/catalog'
-import type { SeasonReport } from '@rootwire/sim'
+import { defaultStartDate, type SeasonReport } from '@rootwire/sim'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useStudio } from '@/lib/store'
+import { type RealWeather, realWeather } from '@/lib/weather'
 import { Card } from './garden-view'
 import { LineChart, type Series } from './line-chart'
 import type { SimRequest } from './sim.worker'
@@ -18,31 +19,57 @@ export function SimulateView() {
   const project = useStudio((s) => s.project)
   const [days, setDays] = useState(0)
   const [seed, setSeed] = useState(1)
+  const loc = project.site.location
+  const [real, setReal] = useState(true)
+  const [wx, setWx] = useState<{ key: string; data: RealWeather }>()
+  const useReal = real && !!loc
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string>()
   const [res, setRes] = useState<{ report: SeasonReport; ms: number; for: string }>()
   const worker = useRef<Worker | null>(null)
-  const version = `${project.id}:${project.updatedAt}:${days}:${seed}`
+  const startDate = defaultStartDate(project)
+  const wxKey = loc ? `${loc.lat.toFixed(2)},${loc.lon.toFixed(2)},${startDate}` : ''
+  const version = `${project.id}:${project.updatedAt}:${days}:${seed}:${useReal ? wxKey : 'synthetic'}`
 
-  const run = () => {
+  const current = useRef(version)
+  current.current = version
+
+  const run = async () => {
+    const mine = version
+    setErr(undefined)
+    let weather: RealWeather | undefined
+    if (useReal && loc) {
+      if (wx?.key === wxKey) weather = wx.data
+      else {
+        setBusy(true)
+        try {
+          weather = await realWeather(loc.lat, loc.lon, startDate, 400)
+          if (current.current !== mine) return
+          setWx({ key: wxKey, data: weather })
+        } catch (e) {
+          if (current.current !== mine) return
+          setErr(`${e instanceof Error ? e.message : e}. Using typical weather instead.`)
+        }
+      }
+    }
+    if (current.current !== mine) return
     worker.current?.terminate()
     const w = new Worker(new URL('./sim.worker.ts', import.meta.url), { type: 'module' })
     worker.current = w
     setBusy(true)
-    setErr(undefined)
     w.onmessage = (e) => {
       setBusy(false)
       if (e.data.ok) setRes({ report: e.data.report, ms: e.data.ms, for: version })
       else setErr(e.data.error)
       w.terminate()
     }
-    const req: SimRequest = { project, days: days || undefined, seed }
+    const req: SimRequest = { project, days: days || undefined, seed, weather: weather?.hours }
     w.postMessage(req)
   }
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: rerun when the design or settings change
   useEffect(() => {
-    run()
+    void run()
     return () => worker.current?.terminate()
   }, [version])
 
@@ -62,14 +89,26 @@ export function SimulateView() {
             {d.label}
           </button>
         ))}
-        <button
-          type="button"
-          onClick={() => setSeed((s) => s + 1)}
-          className="rounded-full border-2 border-[var(--edge)] px-3 py-1.5 text-sm"
-          title="Different weather"
-        >
-          New weather · #{seed}
-        </button>
+        {loc && (
+          <button
+            type="button"
+            onClick={() => setReal((x) => !x)}
+            className={`rounded-full border-2 border-[var(--edge)] px-3 py-1.5 text-sm font-bold ${useReal ? 'bg-[var(--color-water)] text-[var(--color-ink)]' : ''}`}
+            title="Replay last year's real weather for this place, or use typical generated weather"
+          >
+            {useReal ? `Real weather ${wx ? `${wx.data.from.slice(0, 4)}` : ''}` : 'Typical weather'}
+          </button>
+        )}
+        {!useReal && (
+          <button
+            type="button"
+            onClick={() => setSeed((s) => s + 1)}
+            className="rounded-full border-2 border-[var(--edge)] px-3 py-1.5 text-sm"
+            title="Different weather"
+          >
+            New weather · #{seed}
+          </button>
+        )}
         <span className="font-mono text-xs opacity-70">
           {busy ? 'Simulating…' : res ? `${r?.days} days from ${r?.startDate} in ${res.ms} ms` : ''}
         </span>

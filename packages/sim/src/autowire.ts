@@ -154,7 +154,12 @@ export function autowire(input: Project, opts: AutowireOptions = {}): AutowireRe
       .sort((a, b) => a.c - b.c)
     const pick = cands[0]?.bp
     if (!pick) {
-      problems.push(`${board.name} has no free ${need} pin left for ${what}. Use a bigger board.`)
+      const anyAnalog = board.pins.some((bp) => bp.caps.includes('analog'))
+      problems.push(
+        need === 'analog' && !anyAnalog
+          ? `${board.name} has no analog inputs, so ${what} cannot be read. Use an I2C sensor instead (soil: adafruit-4026; pH/EC: atlas-ezo-ph / atlas-ezo-ec) or an ESP32/Arduino board.`
+          : `${board.name} has no free ${need} pin left for ${what}. Use a bigger board or I2C sensors.`,
+      )
       return undefined
     }
     used.add(pick.name)

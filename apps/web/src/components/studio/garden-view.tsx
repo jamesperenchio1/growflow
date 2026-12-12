@@ -2,6 +2,7 @@
 import { getMethod, getPlant, plants } from '@rootwire/catalog'
 import { useMemo, useState } from 'react'
 import { useStudio } from '@/lib/store'
+import { LocationPicker } from './location-picker'
 
 const ZONE_TINT: Record<string, string> = {
   outdoor: 'color-mix(in srgb, var(--color-leaf) 14%, transparent)',
@@ -152,7 +153,6 @@ export function GardenView() {
       <aside className="flex flex-col gap-3">
         <Card title={st.name}>
           <Stat label="Size" value={`${st.footprint.w} × ${st.footprint.h} m`} />
-          <Stat label="Place" value={project.site.location?.name ?? '—'} />
           <Stat
             label="Plants"
             value={String(
@@ -164,6 +164,7 @@ export function GardenView() {
             value={project.site.reservoirs.map((r) => `${r.volumeL} L`).join(', ') || '—'}
           />
         </Card>
+        <LocationPicker />
         {slot && picked && (
           <Card title={plant?.common ?? 'Empty slot'}>
             {plant && (

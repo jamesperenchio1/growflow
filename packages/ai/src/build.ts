@@ -85,6 +85,7 @@ export function buildProjectFromSpec(spec: DesignSpec, opts: BuildOptions = {}):
         id: reservoirId,
         name: `${sz.name} reservoir`,
         volumeL,
+        refillDays: sz.refillDays,
         initial: { ec: 1.2, ph: 6.0 },
       })
     } else if (sz.reservoirL || wantsTank) {
@@ -94,6 +95,7 @@ export function buildProjectFromSpec(spec: DesignSpec, opts: BuildOptions = {}):
         id: reservoirId,
         name: `${sz.name} water tank`,
         volumeL: sz.reservoirL ?? 40,
+        refillDays: sz.refillDays ?? 7,
         initial: { ec: 0, ph: 7 },
       })
     }

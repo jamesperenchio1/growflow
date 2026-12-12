@@ -100,6 +100,8 @@ export const SpecZone = z.object({
   plants: z.array(z.object({ plantId: PlantId, count: z.number().int().min(1).max(5000) })).min(1),
   /** litres; defaults from the method when it needs a reservoir */
   reservoirL: z.number().positive().optional(),
+  /** how often the grower refills the tank/reservoir by hand (days); omit = never */
+  refillDays: z.number().positive().max(60).optional(),
 })
 
 export const SpecDevice = z.object({

@@ -116,6 +116,9 @@ export interface ReservoirState {
   ph: number
   tempC: number
   doMgL: number
+  /** the grower tops it up to full every N days (fresh mix) */
+  refillDays?: number
+  initial: { ec: number; ph: number }
 }
 
 export type StageName = Plant['stages'][number]['name']
@@ -256,6 +259,8 @@ export function createWorld(p: Project, startDate: string, outdoor: WeatherNow):
       ph: r.initial.ph,
       tempC: 20,
       doMgL: 8,
+      refillDays: r.refillDays,
+      initial: { ec: r.initial.ec, ph: r.initial.ph },
     })
   return {
     zones,
@@ -317,6 +322,18 @@ export function stepWorld(
   const day = Math.floor(t / 86400)
   const prevDay = Math.floor((t - dt) / 86400)
   const hours = dt / 3600
+
+  // ---- 0. Manual top-ups: refill to full with fresh mix ----
+  if (day !== prevDay)
+    for (const r of w.reservoirs.values())
+      if (r.refillDays && day % Math.max(1, Math.round(r.refillDays)) === 0) {
+        const add = r.capacityL - r.volumeL
+        if (add > 0) {
+          r.ec = (r.ec * r.volumeL + r.initial.ec * add) / r.capacityL
+          r.ph = (r.ph * r.volumeL + r.initial.ph * add) / r.capacityL
+          r.volumeL = r.capacityL
+        }
+      }
 
   // ---- 1. Gather actuator effects per zone/bed/reservoir ----
   const lightPpf = new Map<string, number>()

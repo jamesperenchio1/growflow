@@ -142,6 +142,8 @@ export function checkProgram(p: Project, signals: Map<string, ResolvedSignal>): 
       })
   }
   for (const s of new Set(rules.flatMap((r) => ('sensor' in r ? [signalKey(r.sensor)] : [])))) {
+    // on/off switches (float, flow pulses) have no out-of-range value to detect
+    if (signals.get(s)?.channel.kind === 'digital') continue
     if (!failsafes.some((f) => f.kind === 'sensor-fault' && signalKey(f.sensor) === s))
       add({
         severity: 'warning',

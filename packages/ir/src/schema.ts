@@ -114,6 +114,8 @@ export const Reservoir = z.object({
   id,
   name: z.string().default('Reservoir'),
   volumeL: z.number().positive(),
+  /** the grower tops it up to full every N days; omit for no manual refills */
+  refillDays: z.number().positive().optional(),
   /** starting nutrient solution */
   initial: z
     .object({ ec: z.number().min(0).default(1.2), ph: z.number().min(0).max(14).default(6.0) })

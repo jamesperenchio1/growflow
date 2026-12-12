@@ -62,6 +62,7 @@ export function evaluate(p: Project, opts: EvaluateOptions = {}): Evaluation {
       critiques.push(...deathDetails(p, report))
     }
     for (const a of report.advice) if (a.severity !== 'info') critiques.push(`SIM ${a.code}: ${a.message}`)
+    critiques.push(...tankDetails(p, report))
   }
 
   let exportOk = false
@@ -115,6 +116,24 @@ function deathDetails(p: Project, r: SeasonReport): string[] {
     const list = [...e.plants].map(([n, c]) => `${c} ${n}`).join(', ')
     out.push(
       `SIM: died in zone "${e.zone}": ${list}. ${water.length ? `Water movers there: ${water.map((x) => x.id).join(', ')}; water more often/longer or lower the moisture trigger.` : 'Nothing waters this zone: add a pump or valve with a rule.'}`,
+    )
+  }
+  return out
+}
+
+/** Tank sizing in numbers: how much the plants drink and how long the tank lasts. */
+function tankDetails(p: Project, r: SeasonReport): string[] {
+  const out: string[] = []
+  for (const res of p.site.reservoirs) {
+    const low = r.outOfRange[`${res.id}.level`] ?? 0
+    if (low < 0.05) continue
+    const zones = p.site.structures.flatMap((s) => s.zones).filter((z) => z.reservoirId === res.id)
+    const slots = new Set(zones.flatMap((z) => z.beds.flatMap((b) => b.slots.map((s) => s.id))))
+    const drunk = r.plants.filter((x) => slots.has(x.slotId)).reduce((s, x) => s + x.waterL, 0)
+    const perDay = Math.max(drunk, r.waterL * (zones.length ? 1 : 0)) / Math.max(1, r.days)
+    const lasts = perDay > 0 ? res.volumeL / perDay : Number.POSITIVE_INFINITY
+    out.push(
+      `SIM: ${res.name} (${res.volumeL} L) was low ${Math.round(low * 100)}% of the time. The plants drink about ${perDay.toFixed(1)} L/day, so it lasts ~${Math.round(lasts)} days. ${res.refillDays ? `It is refilled every ${res.refillDays} days: ` : 'It is never refilled: set refillDays (how often you top it up) and '}use reservoirL >= ${Math.ceil(perDay * (res.refillDays ?? 7) * 1.4)}, refill more often, or use a mains-fed valve (no tank) for soil.`,
     )
   }
   return out
