@@ -1,6 +1,7 @@
-# GrowFlow
+# Rootwire
 
-Smart-garden design studio: wire it, simulate it, build it. See `docs/PLAN.md`.
+Smart-garden design studio: design the garden, wire real boards and sensors, simulate, then build it for real.
+The full plan is in `docs/PLAN.md`.
 
 ```bash
 pnpm install

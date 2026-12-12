@@ -1,3 +1,13 @@
 import type { NextConfig } from 'next'
-const config: NextConfig = { transpilePackages: ['@growflow/ui', '@growflow/ir', '@growflow/catalog', '@growflow/sim', '@growflow/codegen', '@growflow/ai'] }
+
+const config: NextConfig = {
+  transpilePackages: [
+    '@rootwire/ui',
+    '@rootwire/ir',
+    '@rootwire/catalog',
+    '@rootwire/sim',
+    '@rootwire/codegen',
+    '@rootwire/ai',
+  ],
+}
 export default config

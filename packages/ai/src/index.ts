@@ -1,1 +1,1 @@
-export const name = '@growflow/ai'
+export const name = '@rootwire/ai'

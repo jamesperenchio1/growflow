@@ -1,3 +1,13 @@
-@import 'tailwindcss';
-@import '../../../../packages/ui/src/tokens.css';
-body { background: var(--gf-bg); color: var(--gf-ink); font-family: ui-sans-serif, system-ui, sans-serif; }
+@import "tailwindcss";
+@import "../../../../packages/ui/src/tokens.css";
+
+body {
+  background: var(--surface);
+  color: var(--on-surface);
+  font-family: var(--font-sans);
+  /* faint kraft-paper grid, the workbench */
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--on-surface) 6%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--on-surface) 6%, transparent) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
