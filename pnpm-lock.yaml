@@ -65,6 +65,22 @@ importers:
         version: 5.9.3
 
   packages/ai:
+    dependencies:
+      '@rootwire/catalog':
+        specifier: workspace:*
+        version: link:../catalog
+      '@rootwire/codegen':
+        specifier: workspace:*
+        version: link:../codegen
+      '@rootwire/ir':
+        specifier: workspace:*
+        version: link:../ir
+      '@rootwire/sim':
+        specifier: workspace:*
+        version: link:../sim
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
     devDependencies:
       typescript:
         specifier: ~5.9.3
@@ -74,6 +90,13 @@ importers:
         version: 5.1.2(@types/node@24.19.5)(vite@8.4.2(@types/node@24.19.5)(jiti@2.7.0))
 
   packages/catalog:
+    dependencies:
+      '@rootwire/ir':
+        specifier: workspace:*
+        version: link:../ir
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
     devDependencies:
       typescript:
         specifier: ~5.9.3
@@ -83,6 +106,19 @@ importers:
         version: 5.1.2(@types/node@24.19.5)(vite@8.4.2(@types/node@24.19.5)(jiti@2.7.0))
 
   packages/codegen:
+    dependencies:
+      '@rootwire/catalog':
+        specifier: workspace:*
+        version: link:../catalog
+      '@rootwire/ir':
+        specifier: workspace:*
+        version: link:../ir
+      '@rootwire/sim':
+        specifier: workspace:*
+        version: link:../sim
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
     devDependencies:
       typescript:
         specifier: ~5.9.3
@@ -92,6 +128,10 @@ importers:
         version: 5.1.2(@types/node@24.19.5)(vite@8.4.2(@types/node@24.19.5)(jiti@2.7.0))
 
   packages/ir:
+    dependencies:
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
     devDependencies:
       typescript:
         specifier: ~5.9.3
@@ -101,6 +141,16 @@ importers:
         version: 5.1.2(@types/node@24.19.5)(vite@8.4.2(@types/node@24.19.5)(jiti@2.7.0))
 
   packages/sim:
+    dependencies:
+      '@rootwire/catalog':
+        specifier: workspace:*
+        version: link:../catalog
+      '@rootwire/ir':
+        specifier: workspace:*
+        version: link:../ir
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
     devDependencies:
       typescript:
         specifier: ~5.9.3
@@ -1097,6 +1147,9 @@ packages:
     engines: {node: '>=20.11'}
     hasBin: true
 
+  zod@4.6.7:
+    resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
+
 snapshots:
 
   '@alloc/quick-lru@5.3.0': {}
@@ -1816,3 +1869,5 @@ snapshots:
       - msw
 
   why-is-node-running@3.2.1: {}
+
+  zod@4.6.7: {}

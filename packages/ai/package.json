@@ -13,5 +13,12 @@
   "devDependencies": {
     "typescript": "~5.9.3",
     "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@rootwire/catalog": "workspace:*",
+    "@rootwire/codegen": "workspace:*",
+    "@rootwire/ir": "workspace:*",
+    "@rootwire/sim": "workspace:*",
+    "zod": "^4.6.7"
   }
 }
