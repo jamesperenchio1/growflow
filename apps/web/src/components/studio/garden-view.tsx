@@ -1,6 +1,7 @@
 'use client'
 import { getMethod, getPlant, growingMedia, growingMethods, plants, plantsForMethod } from '@rootwire/catalog'
 import type { Project } from '@rootwire/ir'
+import dynamic from 'next/dynamic'
 import { useMemo, useRef, useState } from 'react'
 import {
   addBed,
@@ -16,6 +17,13 @@ import {
 import { useStudio } from '@/lib/store'
 import { LocationPicker } from './location-picker'
 
+const Garden3D = dynamic(() => import('./garden-3d'), {
+  ssr: false,
+  loading: () => (
+    <div className="grid h-[min(62vh,640px)] place-items-center text-sm opacity-70">Loading 3D…</div>
+  ),
+})
+
 const ZONE_TINT: Record<string, string> = {
   outdoor: 'color-mix(in srgb, var(--color-leaf) 14%, transparent)',
   covered: 'color-mix(in srgb, var(--color-water) 12%, transparent)',
@@ -25,6 +33,7 @@ const ZONE_TINT: Record<string, string> = {
 export function GardenView() {
   const project = useStudio((s) => s.project)
   const edit = useStudio((s) => s.edit)
+  const [view, setView] = useState<'2d' | '3d'>('2d')
   const [picked, setPicked] = useState<{ zoneId: string; bedId: string; slotId?: string } | undefined>()
   const [drag, setDrag] = useState<{ bedId: string; dx: number; dy: number; moved: boolean } | undefined>()
   const start = useRef<{ x: number; y: number; zoneId: string; bedId: string; slotId?: string } | undefined>(
@@ -86,133 +95,137 @@ export function GardenView() {
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_280px]">
       <div className="rounded-[var(--radius-tile)] border-2 border-[var(--edge)] bg-[var(--surface)] p-2 shadow-[var(--shadow-tile)]">
-        <GardenTools />
-        <svg
-          ref={svg}
-          onPointerMove={onMove}
-          onPointerUp={onUp}
-          onPointerCancel={onUp}
-          onPointerDown={() => setPicked(undefined)}
-          viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`}
-          className="h-[min(62vh,640px)] w-full"
-          role="img"
-          aria-label={`Plan of ${st.name}`}
-        >
-          <rect
-            x={0}
-            y={0}
-            width={st.footprint.w}
-            height={st.footprint.h}
-            fill="none"
-            stroke="var(--edge)"
-            strokeWidth={unit * 0.6}
-            rx={unit}
-          />
-          {st.zones.map((z) => {
-            const xs = z.beds.flatMap((b) => [b.rect.x, b.rect.x + b.rect.w])
-            const ys = z.beds.flatMap((b) => [b.rect.y, b.rect.y + b.rect.h])
-            const zx = Math.min(...xs, st.footprint.w) - unit * 2
-            const zy = Math.min(...ys, st.footprint.h) - unit * 2
-            const zw = Math.max(...xs, 0) - zx + unit * 2
-            const zh = Math.max(...ys, 0) - zy + unit * 2
-            return (
-              <g key={z.id}>
-                {z.beds.length > 0 && (
-                  <rect
-                    x={zx}
-                    y={zy}
-                    width={zw}
-                    height={zh}
-                    rx={unit * 1.5}
-                    fill={ZONE_TINT[z.environment]}
-                  />
-                )}
-                <text
-                  x={zx + unit}
-                  y={zy - unit * 0.8}
-                  fontSize={unit * 2.6}
-                  className="font-[family-name:var(--font-display)]"
-                  fontWeight={700}
-                  fill="var(--on-surface)"
-                >
-                  {z.name} · {getMethod(z.methodId)?.name ?? z.methodId}
-                </text>
-                {z.beds.map((b) => (
-                  <g
-                    key={b.id}
-                    transform={drag?.bedId === b.id ? `translate(${drag.dx} ${drag.dy})` : undefined}
-                  >
+        <GardenTools view={view} setView={setView} />
+        {view === '3d' ? (
+          <Garden3D key={project.id} />
+        ) : (
+          <svg
+            ref={svg}
+            onPointerMove={onMove}
+            onPointerUp={onUp}
+            onPointerCancel={onUp}
+            onPointerDown={() => setPicked(undefined)}
+            viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`}
+            className="h-[min(62vh,640px)] w-full"
+            role="img"
+            aria-label={`Plan of ${st.name}`}
+          >
+            <rect
+              x={0}
+              y={0}
+              width={st.footprint.w}
+              height={st.footprint.h}
+              fill="none"
+              stroke="var(--edge)"
+              strokeWidth={unit * 0.6}
+              rx={unit}
+            />
+            {st.zones.map((z) => {
+              const xs = z.beds.flatMap((b) => [b.rect.x, b.rect.x + b.rect.w])
+              const ys = z.beds.flatMap((b) => [b.rect.y, b.rect.y + b.rect.h])
+              const zx = Math.min(...xs, st.footprint.w) - unit * 2
+              const zy = Math.min(...ys, st.footprint.h) - unit * 2
+              const zw = Math.max(...xs, 0) - zx + unit * 2
+              const zh = Math.max(...ys, 0) - zy + unit * 2
+              return (
+                <g key={z.id}>
+                  {z.beds.length > 0 && (
                     <rect
-                      role="button"
-                      tabIndex={0}
-                      aria-label={`Bed ${b.name || b.kind}`}
-                      onPointerDown={(e) => onBedDown(e, z.id, b.id)}
-                      onKeyDown={(e) => e.key === 'Enter' && setPicked({ zoneId: z.id, bedId: b.id })}
-                      className="cursor-grab"
-                      x={b.rect.x}
-                      y={b.rect.y}
-                      width={b.rect.w}
-                      height={b.rect.h}
-                      rx={b.kind === 'pot' ? b.rect.w / 2 : unit}
-                      fill={
-                        b.kind.includes('nft') || b.kind.includes('dwc') || b.kind === 'raft'
-                          ? '#cfe6ff'
-                          : '#7a5a41'
-                      }
-                      stroke={picked?.bedId === b.id && !picked.slotId ? 'var(--color-sun)' : 'var(--edge)'}
-                      strokeWidth={picked?.bedId === b.id && !picked.slotId ? unit * 0.8 : unit * 0.35}
+                      x={zx}
+                      y={zy}
+                      width={zw}
+                      height={zh}
+                      rx={unit * 1.5}
+                      fill={ZONE_TINT[z.environment]}
                     />
-                    {b.slots.map((s) => {
-                      const pl = s.plant ? getPlant(s.plant.plantId) : undefined
-                      const r = Math.max(
-                        unit * 1.2,
-                        Math.min(((pl?.spacingCm ?? 20) / 100) * 0.42, b.rect.w / 2),
-                      )
-                      const on = picked?.slotId === s.id
-                      return (
-                        <g
-                          key={s.id}
-                          role="button"
-                          tabIndex={0}
-                          aria-label={pl?.common ?? 'Empty slot'}
-                          onPointerDown={(e) => onBedDown(e, z.id, b.id, s.id)}
-                          onKeyDown={(e) =>
-                            e.key === 'Enter' && setPicked({ zoneId: z.id, bedId: b.id, slotId: s.id })
-                          }
-                          className="cursor-pointer"
-                        >
-                          <circle
-                            cx={b.rect.x + s.x}
-                            cy={b.rect.y + s.y}
-                            r={r}
-                            fill={pl?.color ?? 'transparent'}
-                            stroke={on ? 'var(--color-sun)' : 'var(--edge)'}
-                            strokeWidth={on ? unit * 0.9 : unit * 0.3}
-                            strokeDasharray={pl ? undefined : `${unit} ${unit}`}
-                          />
-                          {pl && (
-                            <text
-                              x={b.rect.x + s.x}
-                              y={b.rect.y + s.y + r * 0.32}
-                              fontSize={r * 0.9}
-                              textAnchor="middle"
-                              fontWeight={700}
-                              fill="var(--color-ink)"
-                              pointerEvents="none"
-                            >
-                              {pl.common.slice(0, 2)}
-                            </text>
-                          )}
-                        </g>
-                      )
-                    })}
-                  </g>
-                ))}
-              </g>
-            )
-          })}
-          <ScaleBar w={st.footprint.w} h={st.footprint.h} unit={unit} />
-        </svg>
+                  )}
+                  <text
+                    x={zx + unit}
+                    y={zy - unit * 0.8}
+                    fontSize={unit * 2.6}
+                    className="font-[family-name:var(--font-display)]"
+                    fontWeight={700}
+                    fill="var(--on-surface)"
+                  >
+                    {z.name} · {getMethod(z.methodId)?.name ?? z.methodId}
+                  </text>
+                  {z.beds.map((b) => (
+                    <g
+                      key={b.id}
+                      transform={drag?.bedId === b.id ? `translate(${drag.dx} ${drag.dy})` : undefined}
+                    >
+                      <rect
+                        role="button"
+                        tabIndex={0}
+                        aria-label={`Bed ${b.name || b.kind}`}
+                        onPointerDown={(e) => onBedDown(e, z.id, b.id)}
+                        onKeyDown={(e) => e.key === 'Enter' && setPicked({ zoneId: z.id, bedId: b.id })}
+                        className="cursor-grab"
+                        x={b.rect.x}
+                        y={b.rect.y}
+                        width={b.rect.w}
+                        height={b.rect.h}
+                        rx={b.kind === 'pot' ? b.rect.w / 2 : unit}
+                        fill={
+                          b.kind.includes('nft') || b.kind.includes('dwc') || b.kind === 'raft'
+                            ? '#cfe6ff'
+                            : '#7a5a41'
+                        }
+                        stroke={picked?.bedId === b.id && !picked.slotId ? 'var(--color-sun)' : 'var(--edge)'}
+                        strokeWidth={picked?.bedId === b.id && !picked.slotId ? unit * 0.8 : unit * 0.35}
+                      />
+                      {b.slots.map((s) => {
+                        const pl = s.plant ? getPlant(s.plant.plantId) : undefined
+                        const r = Math.max(
+                          unit * 1.2,
+                          Math.min(((pl?.spacingCm ?? 20) / 100) * 0.42, b.rect.w / 2),
+                        )
+                        const on = picked?.slotId === s.id
+                        return (
+                          <g
+                            key={s.id}
+                            role="button"
+                            tabIndex={0}
+                            aria-label={pl?.common ?? 'Empty slot'}
+                            onPointerDown={(e) => onBedDown(e, z.id, b.id, s.id)}
+                            onKeyDown={(e) =>
+                              e.key === 'Enter' && setPicked({ zoneId: z.id, bedId: b.id, slotId: s.id })
+                            }
+                            className="cursor-pointer"
+                          >
+                            <circle
+                              cx={b.rect.x + s.x}
+                              cy={b.rect.y + s.y}
+                              r={r}
+                              fill={pl?.color ?? 'transparent'}
+                              stroke={on ? 'var(--color-sun)' : 'var(--edge)'}
+                              strokeWidth={on ? unit * 0.9 : unit * 0.3}
+                              strokeDasharray={pl ? undefined : `${unit} ${unit}`}
+                            />
+                            {pl && (
+                              <text
+                                x={b.rect.x + s.x}
+                                y={b.rect.y + s.y + r * 0.32}
+                                fontSize={r * 0.9}
+                                textAnchor="middle"
+                                fontWeight={700}
+                                fill="var(--color-ink)"
+                                pointerEvents="none"
+                              >
+                                {pl.common.slice(0, 2)}
+                              </text>
+                            )}
+                          </g>
+                        )
+                      })}
+                    </g>
+                  ))}
+                </g>
+              )
+            })}
+            <ScaleBar w={st.footprint.w} h={st.footprint.h} unit={unit} />
+          </svg>
+        )}
       </div>
 
       <aside className="flex flex-col gap-3">
@@ -343,7 +356,7 @@ function withBed(d: Project, zoneId: string, bedId?: string) {
   return { st, z, b }
 }
 
-function GardenTools() {
+function GardenTools({ view, setView }: { view: '2d' | '3d'; setView: (v: '2d' | '3d') => void }) {
   const st = useStudio((s) => s.project.site.structures[0])
   const edit = useStudio((s) => s.edit)
   if (!st) return null
@@ -357,6 +370,23 @@ function GardenTools() {
     })
   return (
     <div className="flex flex-wrap items-center gap-2 px-2 pb-2 text-sm">
+      <div
+        className="flex overflow-hidden rounded-full border-2 border-[var(--edge)]"
+        role="group"
+        aria-label="View"
+      >
+        {(['2d', '3d'] as const).map((v) => (
+          <button
+            key={v}
+            type="button"
+            aria-pressed={view === v}
+            onClick={() => setView(v)}
+            className={`px-3 py-1 font-bold uppercase ${view === v ? 'bg-[var(--color-leaf)] text-[var(--color-ink)]' : ''}`}
+          >
+            {v}
+          </button>
+        ))}
+      </div>
       <select
         aria-label="Add a zone"
         className={`${input} font-bold`}
