@@ -327,6 +327,10 @@ export function stepWorld(
   const aerated = new Set<string>()
 
   const zoneOfBed = (bedId?: string) => (bedId ? w.beds.get(bedId)?.zoneId : undefined)
+  const soilZone = (zoneId: string) => {
+    const z = w.zones.get(zoneId)
+    return getMethod(z?.zone.methodId ?? '')?.family === 'soil'
+  }
   const zonesOfReservoir = (resId?: string) =>
     [...w.zones.values()].filter((z) => z.zone.reservoirId === resId).map((z) => z.id)
 
@@ -351,18 +355,24 @@ export function stepWorld(
       const r = w.reservoirs.get(b.reservoirId)
       if (r) dose(w, r, inst, (part.physics.flowMlPerS ?? 0) * level * dt)
     } else if (lpm) {
-      const litres = (lpm * level * dt) / 60
+      let litres = (lpm * level * dt) / 60
+      // a pump fed from a tank can only deliver what is in it
+      const feed = b.reservoirId ? w.reservoirs.get(b.reservoirId) : undefined
+      const delivers = !!b.bedId || (!!b.zoneId && (!b.reservoirId || soilZone(b.zoneId)))
+      if (feed && delivers) litres = Math.min(litres, Math.max(0, feed.volumeL))
       if (b.bedId) {
         bedWaterL.set(b.bedId, (bedWaterL.get(b.bedId) ?? 0) + litres)
         if (zoneId) flowZones.add(zoneId)
         draw(w, b.reservoirId, litres)
-      } else if (b.zoneId && !b.reservoirId) {
+      } else if (b.zoneId && (!b.reservoirId || soilZone(b.zoneId))) {
+        // irrigation across the zone's beds (drip lines), fed from the tank when bound to one
         const z = w.zones.get(b.zoneId)
         const zBeds = z?.zone.beds ?? []
         const total = zBeds.reduce((s, x) => s + rectArea(x.rect), 0)
         for (const x of zBeds)
           bedWaterL.set(x.id, (bedWaterL.get(x.id) ?? 0) + (litres * rectArea(x.rect)) / total)
         flowZones.add(b.zoneId)
+        draw(w, b.reservoirId, litres)
       } else if (b.reservoirId) {
         // recirculation: water leaves the reservoir and returns; only flow matters
         const r = w.reservoirs.get(b.reservoirId)
@@ -371,7 +381,7 @@ export function stepWorld(
         if (r) r.tempC += (watts * level * dt) / (4186 * Math.max(1, r.volumeL)) // pump heat
         if (b.zoneId) flowZones.add(b.zoneId)
       }
-      w.totals.waterL += b.reservoirId && !b.bedId ? 0 : litres
+      w.totals.waterL += b.reservoirId && !b.bedId && !(b.zoneId && soilZone(b.zoneId)) ? 0 : litres
     }
   }
 
