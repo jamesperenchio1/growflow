@@ -1,0 +1,33 @@
+/* Rootwire design tokens. Workbench + garden board. */
+@theme {
+  --color-soil: #2b1d14;
+  --color-loam: #5a3e2b;
+  --color-paper: #fbf7ee;
+  --color-ink: #14110f;
+  --color-leaf: #1fbf5b;
+  --color-sprout: #b8f35a;
+  --color-sun: #ffc21a;
+  --color-water: #1a8cff;
+  --color-bloom: #ff4d6d;
+  --color-copper: #d9822b;
+
+  --font-display: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Instrument Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+
+  --radius-tile: 1.25rem;
+  --shadow-tile: 0 2px 0 0 var(--color-ink);
+}
+
+:root {
+  --surface: var(--color-paper);
+  --on-surface: var(--color-ink);
+  --edge: var(--color-ink);
+}
+
+/* "Night Grow" dark theme */
+[data-theme="night"] {
+  --surface: var(--color-soil);
+  --on-surface: var(--color-paper);
+  --edge: var(--color-paper);
+}

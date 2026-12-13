@@ -1,0 +1,27 @@
+@import "tailwindcss";
+@import "../../../../packages/ui/src/tokens.css";
+
+body {
+  background: var(--surface);
+  color: var(--on-surface);
+  font-family: var(--font-sans);
+  /* faint kraft-paper grid, the workbench */
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--on-surface) 6%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--on-surface) 6%, transparent) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* chart series: validated categorical slots (light / Night Grow) */
+:root {
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --series-4: #6a4ce2;
+}
+[data-theme="night"] {
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --series-4: #9887ef;
+}
